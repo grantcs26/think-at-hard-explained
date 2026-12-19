@@ -5,7 +5,7 @@
 This repository teaches one paper: Fu et al., [*Think-at-Hard: Dynamic Looped Transformers for Improved Reasoning*](https://proceedings.mlr.press/v306/fu26t.html), ICML 2026. Read this page top to bottom, or jump in:
 
 - **Try it:** [Be the decider](https://grantcs26.github.io/think-at-hard-explained/docs/), a five-minute interactive demo
-- **Watch it:** [15-minute video](TODO-VIDEO-LINK)
+- **Watch it:** [Video Presentation](https://youtu.be/YMOBOdcTXJo)
 - **Read the code:** [`tah_mini/core.py`](tah_mini/core.py), the whole method in one documented file
 
 By Grant Spivey, DS 6340, Vanderbilt University.
