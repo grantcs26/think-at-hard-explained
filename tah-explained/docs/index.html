@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Be the decider: Think-at-Hard demo</title>
+<style>
+@font-face{font-family:Atkinson;src:url(fonts/atkinson-hyperlegible-latin-400-normal.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:Atkinson;src:url(fonts/atkinson-hyperlegible-latin-700-normal.woff2) format("woff2");font-weight:700;font-display:swap}
+:root{--sky:#DDE8F7;--paper:#fff;--ink:#12203F;--soft:#4A5878;--line:#A9B8D4;--loop:#FFB81C;--see:#2456C8;--good:#0B6B4A;--bad:#B3261E}
+*{box-sizing:border-box}
+body{margin:0;background:var(--sky);color:var(--ink);font:400 1.125rem/1.5 Atkinson,"Segoe UI",system-ui,sans-serif}
+main{max-width:1080px;margin:0 auto;padding:40px 24px 80px}
+h1{font-size:clamp(2.4rem,7vw,4.2rem);line-height:1;margin:0 0 16px;letter-spacing:-.02em}
+h2{font-size:1.9rem;line-height:1.15;margin:0 0 10px}
+p{max-width:66ch;margin:0 0 14px}
+section{margin-top:72px}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--see);outline-offset:2px}
+.small{font-size:1rem;color:var(--soft)}
+
+/* token strip: pass 1 on the ground, pass 2 stacked above it */
+.strip{display:flex;flex-wrap:wrap;gap:10px 6px;margin:22px 0;align-items:flex-end}
+.tok{display:flex;flex-direction:column;align-items:stretch;min-width:62px;padding:0;border:0;background:none;text-align:center}
+.cell{display:block;border-radius:7px;padding:6px 10px 7px;background:var(--paper);border:2px solid var(--line);font-size:1.2rem;font-weight:700;line-height:1.25;white-space:nowrap}
+.up{min-height:46px;margin-bottom:4px;border-style:dashed;background:none;color:transparent}
+.tok[aria-pressed=true] .up{background:var(--loop);border:2px solid var(--ink);color:var(--ink)}
+.conf{display:block;font-size:.95rem;font-weight:400;color:var(--soft)}
+.meter{display:block;height:5px;border-radius:3px;background:#DCE3F0;margin-top:3px;overflow:hidden}
+.meter i{display:block;height:100%;background:var(--ink)}
+.note{display:block;font-size:.95rem;min-height:1.45em;margin-top:3px;font-weight:700}
+.good{color:var(--good)}.bad{color:var(--bad)}
+.tok:disabled{cursor:default;color:inherit}
+.old{text-decoration:line-through;text-decoration-thickness:2px}
+
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.btn{background:var(--paper);border:2px solid var(--ink);border-radius:999px;padding:8px 20px}
+.btn.main{background:var(--ink);color:#fff;font-weight:700}
+.btn:hover{box-shadow:0 0 0 3px var(--loop)}
+#count{margin-left:6px}
+
+table{border-collapse:collapse;width:100%;max-width:860px;margin:18px 0 14px}
+caption{text-align:left;font-weight:700;font-size:1.3rem;margin-bottom:6px}
+th,td{text-align:left;padding:9px 14px 9px 0;border-bottom:1px solid var(--line);font-weight:400;vertical-align:middle}
+thead th{font-size:1rem;color:var(--soft)}
+tr.you th,tr.you td{font-weight:700}
+.bar{display:inline-block;width:min(34vw,300px);height:14px;background:#fff;border-radius:4px;overflow:hidden;vertical-align:middle;margin-right:10px}
+.bar i{display:block;height:100%;background:var(--see);border-radius:0 4px 4px 0}
+.you .bar i{background:var(--ink)}
+
+/* attention grid */
+fieldset{border:0;padding:0;margin:20px 0 8px;display:flex;flex-wrap:wrap;gap:8px 24px}
+legend{font-weight:700;padding:0;margin-bottom:6px}
+label{display:flex;gap:8px;align-items:center;cursor:pointer}
+input[type=radio]{width:20px;height:20px;accent-color:var(--see)}
+.grid{display:grid;grid-template-columns:5.2rem repeat(7,minmax(0,92px));gap:6px;margin:16px 0;align-items:center}
+.grid .lab{font-size:1rem;color:var(--soft)}
+.g{border:2px solid var(--line);background:var(--paper);border-radius:7px;min-height:58px;font-weight:700;padding:2px;font-size:1.15rem}
+.g.see{background:var(--see);border-color:var(--see);color:#fff}
+.g.query{background:var(--loop);border:3px solid var(--ink);color:var(--ink)}
+.gap{min-height:58px;border:2px dashed var(--line);border-radius:7px}
+.say{min-height:5.2em}
+
+#answer{margin-top:22px}
+#clock{font-weight:700;font-variant-numeric:tabular-nums}
+.ask{font-size:1.5rem;line-height:1.35;font-weight:700;max-width:40ch}
+footer{margin-top:72px;padding-top:18px;border-top:2px solid var(--line)}
+a{color:var(--see)}
+@media(max-width:620px){
+ main{padding:28px 16px 60px}
+ .strip{gap:8px 5px}.tok{min-width:54px}.cell{font-size:1.05rem;padding:5px 7px}
+ .grid{grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}.grid .lab{grid-column:1/-1}
+ .g{font-size:.98rem}
+ .bar{display:none}
+}
+</style>
+</head>
+<body>
+<main>
+<h1>Be the decider</h1>
+<p>A small model is answering “What is 15% of 80?” Below is its best guess for each word after one pass, with how sure it is. Each guess is made from the correct words before it, so a mistake doesn’t carry over.</p>
+<p><strong>Some guesses are wrong. Tap the ones you’d send back for a second pass.</strong> A second pass can fix a wrong guess. It can also ruin a right one.</p>
+
+<div class="strip" id="strip" role="group" aria-label="The model's guesses"></div>
+<div class="row">
+  <button class="btn main" id="check">Check my choices</button>
+  <button class="btn" id="none">Loop none</button>
+  <button class="btn" id="all">Loop all</button>
+  <span id="count" aria-live="polite"></span>
+</div>
+
+<div id="result" aria-live="polite" hidden>
+  <table>
+    <caption id="headline"></caption>
+    <thead><tr><th scope="col">Who decides</th><th scope="col">Words right</th><th scope="col">Total passes</th></tr></thead>
+    <tbody id="rows"></tbody>
+  </table>
+  <p id="lesson"></p>
+  <p class="small">The words and confidence values are made up for this activity. The mix is real: in the paper’s Figure 8, TaH’s second pass fixes 10.6% of tokens and breaks 41.7%. Here it fixes 3 of 24 and breaks 10.</p>
+</div>
+
+<section>
+<h2>What can a looped word see?</h2>
+<p>Only “So” and “But” took a second pass here. Tap any word to see which earlier work it can read, then change the rule.</p>
+<fieldset id="rules"><legend>Attention rule</legend>
+  <label><input type="radio" name="rule" value="duo" checked> Duo-causal (TaH)</label>
+  <label><input type="radio" name="rule" value="cur"> Current pass only</label>
+  <label><input type="radio" name="rule" value="one"> First pass only</label>
+</fieldset>
+<div class="grid" id="grid"></div>
+<p class="say" id="say" aria-live="polite"></p>
+</section>
+
+<section>
+<h2>Your turn to think</h2>
+<p class="ask">No decider is perfect. If yours has to make mistakes, should it loop too often, or too rarely?</p>
+<div class="row">
+  <button class="btn" id="timer">Start 30 seconds</button>
+  <span id="clock" aria-live="off"></span>
+  <button class="btn" id="show" aria-expanded="false" aria-controls="answer">Show the answer</button>
+</div>
+<div id="answer" hidden>
+  <p><strong>Too rarely.</strong> The authors added errors to a perfect decider and measured accuracy on 100 math problems. Each extra percentage point of needless loops cost about 2.7 points of accuracy. Each point of missed loops cost about 1.4. TaH’s setting fits this: it loops only when its decider is more than 90% sure.</p>
+  <p>If you said “too often, because extra thinking only costs time”: that’s the natural guess, and it’s what always-loop models assume. But TaH trains its second pass only on words the first pass got wrong. It becomes a repair tool, and it damages words that weren’t broken.</p>
+  <p>If you said “it depends”: you’re right that it could. With a second pass trained to leave correct words alone, the balance might shift.</p>
+</div>
+</section>
+
+<footer class="small">
+<p>Teaching demo for Fu et al., “Think-at-Hard: Dynamic Looped Transformers for Improved Reasoning,” ICML 2026 (<a href="https://proceedings.mlr.press/v306/fu26t.html">paper</a>). Numbers come from Figure 8, Table 4 and Appendix A.3.3.</p>
+</footer>
+</main>
+<script>
+// [target, pass-1 guess, pass-2 guess, pass-1 confidence %]. Illustrative data.
+const W=[["First","To","Let",34],[",",",",",",93],["10%","15%","half",41],["of","of","percent",99],["80","80","80",97],
+["is","is","equals",96],["8","8","80",88],[".",".",",",95],["So","The","So",38],["5%","5%","15%",72],["is","is","is",98],
+["4","4","8",90],[".",".",".",96],["But","Then","But",31],["we","we","that",58],["need","need","need",77],["both","10%","both",46],
+[",",",",",",89],["so","so","then",49],["8","8","10",83],["+","+","+",95],["4","4","4",94],["=","=","=",99],["12","12","84",91]];
+const $=id=>document.getElementById(id),N=W.length;
+const right=(w,loop)=>w[loop?2:1]===w[0];
+const score=f=>({ok:W.filter((w,i)=>right(w,f(w,i))).length,loops:W.filter((w,i)=>f(w,i)).length});
+let pick=new Set(),checked=false;
+
+function draw(){
+  $("strip").innerHTML=W.map((w,i)=>{
+    const on=pick.has(i);let note="&nbsp;",cls="",up=on?"again":"·",old="";
+    if(checked){
+      const a=right(w,0),b=right(w,1);
+      if(on){up=w[2];old="old";
+        [note,cls]=!a&&b?["✓ Fixed","good"]:a&&!b?["✗ Broken","bad"]:a?["Still right",""]:["✗ Still wrong","bad"];
+      }else if(!a)[note,cls]=["✗ Wrong","bad"];
+    }
+    return `<button class="tok" data-i="${i}" aria-pressed="${on}" ${checked?"disabled":""} aria-label="${w[1]}, ${w[3]}% sure${checked&&on?", second pass says "+w[2]:""}${cls||note[0]=="S"?", "+note:""}">
+      <span class="cell up">${up}</span><span class="cell"><span class="${old}">${w[1]}</span><span class="conf">${w[3]}%</span><span class="meter"><i style="width:${w[3]}%"></i></span></span>
+      <span class="note ${cls}">${note}</span></button>`}).join("");
+  $("count").textContent=checked?"":pick.size?`${pick.size} of ${N} words looping`:"Nothing looping yet";
+  $("check").textContent=checked?"Try again":"Check my choices";
+}
+$("strip").onclick=e=>{const b=e.target.closest(".tok");if(!b||checked)return;const i=+b.dataset.i;
+  pick.has(i)?pick.delete(i):pick.add(i);draw();$("strip").children[i].focus()};
+$("none").onclick=()=>{reset();pick.clear();draw()};
+$("all").onclick=()=>{reset();W.forEach((_,i)=>pick.add(i));draw()};
+function reset(){checked=false;$("result").hidden=true}
+$("check").onclick=()=>{
+  if(checked){reset();pick.clear();draw();return}
+  checked=true;draw();$("result").hidden=false;
+  const me=score((_,i)=>pick.has(i));
+  const rows=[["You",me],["Never loop",score(()=>false)],["Always loop",score(()=>true)],
+    ["Loop when under 50% sure",score(w=>w[3]<50)],["Perfect decider",score(w=>!right(w,0))]];
+  $("rows").innerHTML=rows.map(([n,s],i)=>`<tr class="${i?"":"you"}"><th scope="row">${n}</th><td><span class="bar" aria-hidden="true"><i style="width:${s.ok/N*100}%"></i></span>${s.ok} of ${N}</td><td>${N+s.loops}</td></tr>`).join("");
+  const fixed=W.filter((w,i)=>pick.has(i)&&!right(w,0)&&right(w,1)).length,broke=W.filter((w,i)=>pick.has(i)&&right(w,0)&&!right(w,1)).length;
+  $("headline").textContent=`You fixed ${fixed} and broke ${broke}`;
+  $("lesson").textContent=
+    me.loops===N?"Looping everything uses twice the passes and gets fewer words right than not looping at all. The paper calls this latent overthinking.":
+    me.loops===0?"Skipping every loop is safe, but it leaves all the mistakes in. Try looping only the words you doubt.":
+    me.ok>21?"You matched the perfect decider’s accuracy. Two words stay wrong either way, so a second pass can’t fix everything.":
+    broke>fixed?"Your loops did more harm than good. The second pass is only useful on words that were wrong to begin with.":
+    "Low confidence is a good clue but not proof: “so” was only 49% sure and still right. TaH trains a small network to make this call.";
+};
+
+// Attention grid
+const A=["So","5%","is","4",".","But","we"],two=new Set([0,5]);let q=[5,2];
+const rule=()=>document.querySelector("[name=rule]:checked").value;
+const sees=(j,k)=>{const[i,d]=q,r=rule();if(j>i)return false;return r==="duo"?k<=d:r==="cur"?k===d:k===1};
+function grid(){
+  let h="",n=0;
+  for(const d of[2,1]){h+=`<span class="lab">Pass ${d}</span>`;
+    A.forEach((t,j)=>{if(d===2&&!two.has(j)){h+='<span class="gap" aria-hidden="true"></span>';return}
+      const me=q[0]===j&&q[1]===d,s=sees(j,d);n+=s;
+      h+=`<button class="g ${me?"query":s?"see":""}" data-j="${j}" data-d="${d}" aria-pressed="${me}" aria-label="${t}, pass ${d}${me?", selected":s?", visible":", not visible"}">${t}</button>`})}
+  $("grid").innerHTML=h;
+  const[i,d]=q,who=`“${A[i]}” on pass ${d}`,r=rule();
+  const lost=d===2?{duo:"It reads every earlier word, plus the refined version of any word that looped. Words that stopped early are still visible.",
+    cur:"Words that stopped after one pass have vanished, so it has lost most of the sentence. In the paper’s ablation, this rule scored 27.4 against 35.9 for duo-causal.",
+    one:"It has the whole sentence but can’t read the refined versions from pass 2. In the paper’s ablation, this rule scored 30.5 against 35.9 for duo-causal."}[r]
+    :"On pass 1, all three rules are the same: ordinary causal attention. It never looks up at pass 2, so every word’s first pass can run in parallel.";
+  $("say").innerHTML=`<strong>${who} can read ${n} cell${n===1?"":"s"}.</strong> ${lost}`;
+}
+$("grid").onclick=e=>{const b=e.target.closest(".g");if(!b)return;q=[+b.dataset.j,+b.dataset.d];grid();
+  document.querySelector(`.g[data-j="${q[0]}"][data-d="${q[1]}"]`).focus()};
+$("rules").onchange=grid;
+
+let tick;
+$("timer").onclick=()=>{clearInterval(tick);const end=Date.now()+30000;
+  const f=()=>{const s=Math.max(0,Math.ceil((end-Date.now())/1000));$("clock").textContent=s?`${s} s`:"Time’s up";if(!s)clearInterval(tick)};f();tick=setInterval(f,250)};
+$("show").onclick=()=>{const a=$("answer");a.hidden=!a.hidden;$("show").textContent=a.hidden?"Show the answer":"Hide the answer";$("show").setAttribute("aria-expanded",!a.hidden)};
+draw();grid();
+</script>
+</body>
+</html>
